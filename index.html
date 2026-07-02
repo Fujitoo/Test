@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Split Second: Duel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        :root {
+            --neon-cyan: #00ffff;
+            --neon-magenta: #ff00ff;
+            --gold: #ffd700;
+            --purple: #9d4edd;
+            --dark-bg: #0a0a0f;
+            --glow-strength: 0px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--dark-bg);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            touch-action: manipulation;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.9);
+        }
+
+        /* Home Screen */
+        #home-screen {
+            background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0f 100%);
+            animation: bgPulse 4s ease-in-out infinite;
+        }
+
+        @keyframes bgPulse {
+            0%, 100% { background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0f 100%); }
+            50% { background: radial-gradient(ellipse at center, #2a1a3e 0%, #0a0a0f 100%); }
+        }
+
+        .hero-dial {
+            width: 200px;
+            height: 200px;
+            border: 3px solid var(--neon-cyan);
+            border-radius: 50%;
+            position: relative;
+            margin-bottom: 30px;
+            animation: rotate 10s linear infinite;
+            box-shadow: 0 0 30px var(--neon-cyan), inset 0 0 30px var(--neon-cyan);
+        }
+
+        .hero-dial::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 60%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--neon-magenta));
+            transform-origin: left center;
+            transform: translateY(-50%);
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        h1 {
+            font-size: clamp(28px, 6vw, 48px);
+            font-weight: 800;
+            font-style: italic;
+            text-align: center;
+            text-shadow: 0 0 20px var(--neon-cyan), 0 0 40px var(--neon-cyan);
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .tagline {
+            font-size: clamp(14px, 3vw, 18px);
+            color: #aaa;
+            text-align: center;
+            margin-bottom: 40px;
+            max-width: 90%;
+        }
+
+        .start-btn {
+            font-size: clamp(18px, 4vw, 24px);
+            font-weight: 700;
+            padding: 20px 60px;
+            background: transparent;
+            border: 3px solid var(--neon-magenta);
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            animation: pulse 1.5s ease-in-out infinite;
+            box-shadow: 0 0 20px var(--neon-magenta);
+            transition: all 0.3s ease;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 40px var(--neon-magenta);
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 20px var(--neon-magenta); }
+            50% { box-shadow: 0 0 50px var(--neon-magenta), 0 0 80px var(--neon-magenta); }
+        }
+
+        .settings-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .settings-toggle:hover {
+            background: rgba(255,255,255,0.2);
+            transform: rotate(90deg);
+        }
+
+        .settings-panel {
+            position: absolute;
+            top: 0;
+            right: -100%;
+            width: min(350px, 90vw);
+            height: 100%;
+            background: rgba(10, 10, 15, 0.98);
+            border-left: 2px solid var(--neon-cyan);
+            padding: 80px 20px 20px;
+            transition: right 0.4s ease;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .settings-panel.open {
+            right: 0;
+        }
+
+        .settings-panel h2 {
+            color: var(--neon-cyan);
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+
+        .setting-group {
+            margin-bottom: 25px;
+        }
+
+        .setting-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #ccc;
+        }
+
+        .setting-group select {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid var(--neon-cyan);
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .reset-link {
+            color: var(--neon-magenta);
+            text-decoration: underline;
+            cursor: pointer;
+            margin-top: 20px;
+            display: inline-block;
+        }
+
+        /* Game Screen */
+        #game-screen {
+            background: var(--dark-bg);
+        }
+
+        .hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .score-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: clamp(24px, 5vw, 36px);
+            font-weight: 700;
+        }
+
+        .player-score { color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan); }
+        .bot-score { color: var(--neon-magenta); text-shadow: 0 0 10px var(--neon-magenta); }
+
+        .round-indicator {
+            font-size: clamp(14px, 3vw, 18px);
+            color: #888;
+            font-weight: 600;
+        }
+
+        .game-area {
+            position: relative;
+            width: min(400px, 90vw);
+            height: min(400px, 90vw);
+        }
+
+        .dial {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            background: radial-gradient(circle, rgba(0,0,0,0.8) 0%, transparent 70%);
+        }
+
+        .dial-ring {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 50%;
+        }
+
+        .target-zone {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 50%;
+            height: 50%;
+            transform-origin: top left;
+            pointer-events: none;
+        }
+
+        .target-wedge {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            clip-path: polygon(50% 50%, 100% 0, 100% 100%);
+            background: conic-gradient(from 0deg, transparent 0deg, rgba(0, 255, 255, 0.3) var(--zone-start), rgba(0, 255, 255, 0.6) var(--zone-center), rgba(0, 255, 255, 0.3) var(--zone-end), transparent var(--zone-end));
+        }
+
+        .target-center-dot {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: var(--neon-cyan);
+            border-radius: 50%;
+            box-shadow: 0 0 20px var(--neon-cyan);
+            animation: targetPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes targetPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.7; }
+        }
+
+        .sweeper-line {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 50%;
+            height: 3px;
+            transform-origin: left center;
+            background: linear-gradient(90deg, transparent, var(--neon-magenta));
+            box-shadow: 0 0 15px var(--neon-magenta);
+            pointer-events: none;
+        }
+
+        .marker {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .marker-arrow {
+            width: 0;
+            height: 0;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-bottom: 24px solid currentColor;
+        }
+
+        .marker-diamond {
+            width: 20px;
+            height: 20px;
+            background: currentColor;
+            transform: translate(-50%, -50%) rotate(45deg);
+        }
+
+        .marker-circle {
+            width: 20px;
+            height: 20px;
+            background: currentColor;
+            border-radius: 50%;
+        }
+
+        .tap-hint {
+            position: absolute;
+            bottom: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: clamp(14px, 3vw, 18px);
+            color: #666;
+            animation: hintPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes hintPulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .countdown-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .countdown-number {
+            font-size: clamp(80px, 20vw, 150px);
+            font-weight: 900;
+            color: white;
+            text-shadow: 0 0 50px var(--neon-cyan);
+            animation: countdownPop 0.8s ease-out forwards;
+        }
+
+        @keyframes countdownPop {
+            0% { transform: scale(0.5); opacity: 0; }
+            30% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 0; }
+        }
+
+        .result-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .result-text {
+            font-size: clamp(28px, 6vw, 42px);
+            font-weight: 800;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px currentColor;
+        }
+
+        .result-win { color: var(--neon-cyan); }
+        .result-lose { color: #ff4444; }
+        .result-tie { color: #888; }
+
+        .distance-display {
+            font-size: clamp(16px, 4vw, 20px);
+            color: #aaa;
+        }
+
+        /* Result Screen */
+        #result-screen {
+            background: rgba(10, 10, 15, 0.95);
+        }
+
+        .result-title {
+            font-size: clamp(40px, 10vw, 72px);
+            font-weight: 900;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .victory { 
+            color: var(--gold);
+            text-shadow: 0 0 30px var(--gold), 0 0 60px var(--gold);
+        }
+
+        .defeat { 
+            color: #ff4444;
+            text-shadow: 0 0 30px #ff4444;
+        }
+
+        .final-score {
+            font-size: clamp(24px, 6vw, 36px);
+            margin-bottom: 40px;
+            color: #888;
+        }
+
+        .result-buttons {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .result-btn {
+            font-size: clamp(16px, 4vw, 20px);
+            font-weight: 700;
+            padding: 15px 40px;
+            background: transparent;
+            border: 2px solid white;
+            color: white;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .result-btn.primary {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 20px var(--neon-cyan);
+        }
+
+        .result-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .share-text {
+            margin-top: 30px;
+            font-size: clamp(14px, 3vw, 18px);
+            color: #666;
+        }
+
+        .vs-splash {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            background: rgba(0,0,0,0.9);
+            font-size: clamp(40px, 10vw, 80px);
+            font-weight: 900;
+            color: white;
+            text-shadow: 0 0 50px var(--neon-magenta);
+            animation: vsFlash 0.5s ease-out forwards;
+        }
+
+        @keyframes vsFlash {
+            0% { opacity: 0; transform: scale(0.5); }
+            50% { opacity: 1; transform: scale(1.1); }
+            100% { opacity: 0; transform: scale(1.5); }
+        }
+
+        /* Particles */
+        .particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particleFall 2s ease-out forwards;
+        }
+
+        @keyframes particleFall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        .shake {
+            animation: shake 0.3s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .clutch-text {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: clamp(20px, 5vw, 32px);
+            font-weight: 800;
+            color: var(--gold);
+            text-shadow: 0 0 30px var(--gold);
+            animation: clutchPop 1s ease-out forwards;
+            z-index: 60;
+        }
+
+        @keyframes clutchPop {
+            0% { transform: translateX(-50%) scale(0); opacity: 0; }
+            50% { transform: translateX(-50%) scale(1.2); opacity: 1; }
+            100% { transform: translateX(-50%) scale(1); opacity: 0; }
+        }
+
+        .godlike-effect {
+            animation: godlike 2s ease-out;
+        }
+
+        @keyframes godlike {
+            0% { filter: brightness(1); }
+            50% { filter: brightness(2) sepia(1) hue-rotate(40deg); }
+            100% { filter: brightness(1); }
+        }
+
+        /* Theme variations */
+        .theme-golden .dial-ring { border-color: var(--gold); }
+        .theme-golden .sweeper-line { background: linear-gradient(90deg, transparent, var(--gold)); box-shadow: 0 0 15px var(--gold); }
+        .theme-golden .target-center-dot { background: var(--gold); box-shadow: 0 0 20px var(--gold); }
+
+        .theme-darkmatter { background: radial-gradient(ellipse at center, #1a0a2e 0%, #000000 100%); }
+        .theme-darkmatter .dial-ring { border-color: var(--purple); }
+        .theme-darkmatter .sweeper-line { background: linear-gradient(90deg, transparent, var(--purple)); box-shadow: 0 0 15px var(--purple); }
+        .theme-darkmatter .target-center-dot { background: var(--purple); box-shadow: 0 0 20px var(--purple); }
+
+        .theme-retro { font-family: 'Courier New', monospace; }
+        .theme-retro .dial-ring { border: 4px dashed white; }
+        .theme-retro .sweeper-line { background: white; box-shadow: none; }
+        .theme-retro .target-center-dot { width: 16px; height: 16px; background: white; box-shadow: none; }
+    </style>
+</head>
+<body>
+    <!-- Home Screen -->
+    <div id="home-screen" class="screen">
+        <div class="settings-toggle" id="settings-toggle">⚙️</div>
+        
+        <div class="hero-dial"></div>
+        
+        <h1>SPLIT SECOND: DUEL</h1>
+        <p class="tagline">Stop the line closer than your rival. Best of 5. One tap. Zero mercy.</p>
+        
+        <button class="start-btn" id="start-btn">START MATCH</button>
+        
+        <div class="settings-panel" id="settings-panel">
+            <h2>SETTINGS</h2>
+            
+            <div class="setting-group">
+                <label>Difficulty</label>
+                <select id="difficulty">
+                    <option value="easy">Easy</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="hard">Hard</option>
+                    <option value="impossible">Impossible</option>
+                </select>
+            </div>
+            
+            <div class="setting-group">
+                <label>Bot Personality</label>
+                <select id="bot-personality">
+                    <option value="calculated" selected>Calculated</option>
+                    <option value="reckless">Reckless</option>
+                    <option value="adaptive">Adaptive</option>
+                </select>
+            </div>
+            
+            <div class="setting-group">
+                <label>Game Speed</label>
+                <select id="game-speed">
+                    <option value="chill">Chill</option>
+                    <option value="standard" selected>Standard</option>
+                    <option value="turbo">Turbo</option>
+                </select>
+            </div>
+            
+            <div class="setting-group">
+                <label>Dial Theme</label>
+                <select id="dial-theme">
+                    <option value="neon" selected>Neon Pulse</option>
+                    <option value="golden">Golden Age</option>
+                    <option value="darkmatter">Dark Matter</option>
+                    <option value="retro">Retro Arcade</option>
+                </select>
+            </div>
+            
+            <div class="setting-group">
+                <label>Player Marker</label>
+                <select id="marker-skin">
+                    <option value="arrow" selected>Arrow</option>
+                    <option value="diamond">Diamond</option>
+                    <option value="circle">Circle</option>
+                </select>
+            </div>
+            
+            <div class="setting-group">
+                <label>Target Zone Width</label>
+                <select id="zone-width">
+                    <option value="narrow">Narrow (10°)</option>
+                    <option value="standard" selected>Standard (20°)</option>
+                    <option value="wide">Wide (30°)</option>
+                </select>
+            </div>
+            
+            <div class="reset-link" id="reset-settings">Reset to Default</div>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="screen hidden">
+        <div class="vs-splash" id="vs-splash" style="display: none;">VS BOT</div>
+        
+        <div class="hud">
+            <div class="score-container player-score">
+                <span id="player-marker-icon">▶</span>
+                <span id="player-score">0</span>
+            </div>
+            <div class="round-indicator" id="round-indicator">ROUND 1/5</div>
+            <div class="score-container bot-score">
+                <span id="bot-score">0</span>
+                <span>🤖</span>
+            </div>
+        </div>
+        
+        <div class="game-area" id="game-area">
+            <div class="dial" id="dial">
+                <div class="dial-ring"></div>
+                <div class="target-zone" id="target-zone">
+                    <div class="target-wedge" id="target-wedge"></div>
+                    <div class="target-center-dot" id="target-center-dot"></div>
+                </div>
+                <div class="sweeper-line" id="sweeper-line"></div>
+            </div>
+            <div class="tap-hint" id="tap-hint">TAP TO STOP</div>
+        </div>
+        
+        <div class="countdown-overlay" id="countdown-overlay" style="display: none;"></div>
+        <div class="result-overlay" id="result-overlay" style="display: none;"></div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="screen hidden">
+        <h1 class="result-title" id="result-title">VICTORY!</h1>
+        <p class="final-score" id="final-score">3 - 1</p>
+        <div class="result-buttons">
+            <button class="result-btn primary" id="rematch-btn">REMATCH</button>
+            <button class="result-btn" id="home-btn">HOME</button>
+        </div>
+        <p class="share-text" id="share-text">🟢🟢🔴🟢🟢</p>
+    </div>
+
+    <script>
+        // Audio Context for sound generation
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            const now = audioCtx.currentTime;
+            
+            switch(type) {
+                case 'sweep':
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(200, now);
+                    osc.frequency.linearRampToValueAtTime(400, now + 0.1);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                    break;
+                case 'tap':
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(800, now);
+                    osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                    break;
+                case 'bot':
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(1200, now);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                    break;
+                case 'win':
+                    [523, 659, 784, 1047].forEach((freq, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.type = 'sine';
+                        o.frequency.value = freq;
+                        g.gain.setValueAtTime(0.1, now + i * 0.1);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.1 + 0.3);
+                        o.start(now + i * 0.1);
+                        o.stop(now + i * 0.1 + 0.3);
+                    });
+                    break;
+                case 'lose':
+                    [784, 659, 523].forEach((freq, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.type = 'sawtooth';
+                        o.frequency.value = freq;
+                        g.gain.setValueAtTime(0.08, now + i * 0.15);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.15 + 0.3);
+                        o.start(now + i * 0.15);
+                        o.stop(now + i * 0.15 + 0.3);
+                    });
+                    break;
+                case 'countdown':
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                    break;
+                case 'go':
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(150, now);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                    break;
+                case 'tie':
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, now);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.linearRampToValueAtTime(0.1, now + 0.2);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                    break;
+            }
+        }
+
+        // Game State
+        const state = {
+            settings: {
+                difficulty: 'medium',
+                botPersonality: 'calculated',
+                gameSpeed: 'standard',
+                dialTheme: 'neon',
+                markerSkin: 'arrow',
+                zoneWidth: 'standard'
+            },
+            game: {
+                playerScore: 0,
+                botScore: 0,
+                round: 1,
+                isPlaying: false,
+                sweeperAngle: 0,
+                targetCenter: 0,
+                playerStopped: false,
+                botStopped: false,
+                playerAngle: 0,
+                botAngle: 0,
+                sweepSpeed: 2,
+                animationId: null,
+                lastSweepSound: 0
+            }
+        };
+
+        // Settings persistence
+        function loadSettings() {
+            const saved = localStorage.getItem('splitSecondSettings');
+            if (saved) {
+                state.settings = { ...state.settings, ...JSON.parse(saved) };
+            }
+            applySettings();
+        }
+
+        function saveSettings() {
+            localStorage.setItem('splitSecondSettings', JSON.stringify(state.settings));
+        }
+
+        function applySettings() {
+            document.getElementById('difficulty').value = state.settings.difficulty;
+            document.getElementById('bot-personality').value = state.settings.botPersonality;
+            document.getElementById('game-speed').value = state.settings.gameSpeed;
+            document.getElementById('dial-theme').value = state.settings.dialTheme;
+            document.getElementById('marker-skin').value = state.settings.markerSkin;
+            document.getElementById('zone-width').value = state.settings.zoneWidth;
+            applyTheme();
+        }
+
+        function applyTheme() {
+            const gameScreen = document.getElementById('game-screen');
+            gameScreen.classList.remove('theme-golden', 'theme-darkmatter', 'theme-retro');
+            
+            switch(state.settings.dialTheme) {
+                case 'golden':
+                    gameScreen.classList.add('theme-golden');
+                    break;
+                case 'darkmatter':
+                    gameScreen.classList.add('theme-darkmatter');
+                    break;
+                case 'retro':
+                    gameScreen.classList.add('theme-retro');
+                    break;
+            }
+        }
+
+        function getZoneWidthDegrees() {
+            switch(state.settings.zoneWidth) {
+                case 'narrow': return 10;
+                case 'wide': return 30;
+                default: return 20;
+            }
+        }
+
+        function getBotErrorRange() {
+            switch(state.settings.difficulty) {
+                case 'easy': return [15, 30];
+                case 'hard': return [1, 5];
+                case 'impossible': return [0, 2];
+                default: return [5, 15];
+            }
+        }
+
+        function getSweepSpeed() {
+            switch(state.settings.gameSpeed) {
+                case 'chill': return 1;
+                case 'turbo': return 4;
+                default: return 2;
+            }
+        }
+
+        // DOM Elements
+        const homeScreen = document.getElementById('home-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const settingsPanel = document.getElementById('settings-panel');
+        const settingsToggle = document.getElementById('settings-toggle');
+        const startBtn = document.getElementById('start-btn');
+        const resetSettingsBtn = document.getElementById('reset-settings');
+        const vsSplash = document.getElementById('vs-splash');
+        const countdownOverlay = document.getElementById('countdown-overlay');
+        const resultOverlay = document.getElementById('result-overlay');
+        const dial = document.getElementById('dial');
+        const sweeperLine = document.getElementById('sweeper-line');
+        const targetZone = document.getElementById('target-zone');
+        const targetWedge = document.getElementById('target-wedge');
+        const targetCenterDot = document.getElementById('target-center-dot');
+        const tapHint = document.getElementById('tap-hint');
+        const playerScoreEl = document.getElementById('player-score');
+        const botScoreEl = document.getElementById('bot-score');
+        const roundIndicator = document.getElementById('round-indicator');
+        const playerMarkerIcon = document.getElementById('player-marker-icon');
+        const resultTitle = document.getElementById('result-title');
+        const finalScore = document.getElementById('final-score');
+        const shareText = document.getElementById('share-text');
+        const rematchBtn = document.getElementById('rematch-btn');
+        const homeBtn = document.getElementById('home-btn');
+        const gameArea = document.getElementById('game-area');
+
+        // Settings event listeners
+        settingsToggle.addEventListener('click', () => {
+            settingsPanel.classList.toggle('open');
+        });
+
+        ['difficulty', 'bot-personality', 'game-speed', 'dial-theme', 'marker-skin', 'zone-width'].forEach(id => {
+            document.getElementById(id).addEventListener('change', (e) => {
+                const settingMap = {
+                    'difficulty': 'difficulty',
+                    'bot-personality': 'botPersonality',
+                    'game-speed': 'gameSpeed',
+                    'dial-theme': 'dialTheme',
+                    'marker-skin': 'markerSkin',
+                    'zone-width': 'zoneWidth'
+                };
+                state.settings[settingMap[id]] = e.target.value;
+                saveSettings();
+                if (id === 'dial-theme') applyTheme();
+                if (id === 'marker-skin') updateMarkerIcon();
+            });
+        });
+
+        resetSettingsBtn.addEventListener('click', () => {
+            state.settings = {
+                difficulty: 'medium',
+                botPersonality: 'calculated',
+                gameSpeed: 'standard',
+                dialTheme: 'neon',
+                markerSkin: 'arrow',
+                zoneWidth: 'standard'
+            };
+            saveSettings();
+            applySettings();
+        });
+
+        function updateMarkerIcon() {
+            const icons = { arrow: '▶', diamond: '◆', circle: '●' };
+            playerMarkerIcon.textContent = icons[state.settings.markerSkin];
+        }
+
+        // Start game
+        startBtn.addEventListener('click', () => {
+            initAudio();
+            homeScreen.classList.add('hidden');
+            setTimeout(() => {
+                vsSplash.style.display = 'flex';
+                setTimeout(() => {
+                    vsSplash.style.display = 'none';
+                    gameScreen.classList.remove('hidden');
+                    startMatch();
+                }, 500);
+            }, 500);
+        });
+
+        function startMatch() {
+            state.game.playerScore = 0;
+            state.game.botScore = 0;
+            state.game.round = 1;
+            updateScoreDisplay();
+            startRound();
+        }
+
+        function startRound() {
+            state.game.isPlaying = false;
+            state.game.playerStopped = false;
+            state.game.botStopped = false;
+            
+            // Remove existing markers
+            document.querySelectorAll('.marker').forEach(m => m.remove());
+            resultOverlay.style.display = 'none';
+            tapHint.style.display = 'block';
+            
+            updateRoundIndicator();
+            
+            // Place target zone
+            const prevTarget = state.game.targetCenter;
+            let newTarget;
+            do {
+                newTarget = Math.random() * 360;
+            } while (Math.abs(newTarget - prevTarget) < 60 && Math.abs(newTarget - prevTarget) > 300);
+            state.game.targetCenter = newTarget;
+            
+            // Set target zone visual
+            const zoneWidth = getZoneWidthDegrees();
+            const halfZone = zoneWidth / 2;
+            targetZone.style.transform = `translate(-50%, -50%) rotate(${state.game.targetCenter}deg)`;
+            targetWedge.style.setProperty('--zone-start', `${180 - halfZone}deg`);
+            targetWedge.style.setProperty('--zone-center', `${180}deg`);
+            targetWedge.style.setProperty('--zone-end', `${180 + halfZone}deg`);
+            targetCenterDot.style.transform = `translate(-50%, -50%) rotate(${-state.game.targetCenter}deg) translateX(120px) rotate(${state.game.targetCenter}deg)`;
+            
+            // Set starting angle (not in target zone)
+            let startAngle;
+            do {
+                startAngle = Math.random() * 360;
+            } while (isAngleInZone(startAngle, state.game.targetCenter, zoneWidth));
+            state.game.sweeperAngle = startAngle;
+            sweeperLine.style.transform = `translateY(-50%) rotate(${state.game.sweeperAngle}deg)`;
+            
+            state.game.sweepSpeed = getSweepSpeed();
+            
+            // Countdown
+            runCountdown();
+        }
+
+        function isAngleInZone(angle, center, width) {
+            const diff = Math.abs(((angle - center + 180) % 360 + 360) % 360 - 180);
+            return diff < width / 2;
+        }
+
+        function runCountdown() {
+            countdownOverlay.style.display = 'flex';
+            let count = 3;
+            
+            const showNumber = () => {
+                if (count > 0) {
+                    countdownOverlay.innerHTML = `<div class="countdown-number">${count}</div>`;
+                    playSound('countdown');
+                    count--;
+                    setTimeout(showNumber, 800);
+                } else {
+                    countdownOverlay.innerHTML = '<div class="countdown-number">GO!</div>';
+                    playSound('go');
+                    setTimeout(() => {
+                        countdownOverlay.style.display = 'none';
+                        state.game.isPlaying = true;
+                        gameLoop();
+                    }, 500);
+                }
+            };
+            
+            showNumber();
+        }
+
+        function gameLoop() {
+            if (!state.game.isPlaying) return;
+            
+            state.game.sweeperAngle = (state.game.sweeperAngle + state.game.sweepSpeed) % 360;
+            sweeperLine.style.transform = `translateY(-50%) rotate(${state.game.sweeperAngle}deg)`;
+            
+            // Play sweep sound periodically
+            const now = Date.now();
+            if (now - state.game.lastSweepSound > 500 / state.game.sweepSpeed) {
+                playSound('sweep');
+                state.game.lastSweepSound = now;
+            }
+            
+            // Check if approaching target
+            const distToTarget = shortestDistance(state.game.sweeperAngle, state.game.targetCenter);
+            if (distToTarget < 30) {
+                targetCenterDot.style.animation = 'targetPulse 0.3s ease-in-out infinite';
+            } else {
+                targetCenterDot.style.animation = 'targetPulse 1s ease-in-out infinite';
+            }
+            
+            state.game.animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function shortestDistance(a1, a2) {
+            let diff = Math.abs(a1 - a2);
+            return diff > 180 ? 360 - diff : diff;
+        }
+
+        // Player input
+        function handleInput(e) {
+            if (e) e.preventDefault();
+            if (!state.game.isPlaying || state.game.playerStopped) return;
+            
+            state.game.isPlaying = false;
+            state.game.playerStopped = true;
+            state.game.playerAngle = state.game.sweeperAngle;
+            
+            cancelAnimationFrame(state.game.animationId);
+            playSound('tap');
+            
+            // Visual feedback
+            sweeperLine.style.boxShadow = '0 0 50px white';
+            setTimeout(() => {
+                sweeperLine.style.boxShadow = state.settings.dialTheme === 'retro' ? 'none' : '0 0 15px var(--neon-magenta)';
+            }, 200);
+            
+            // Place player marker
+            placeMarker(state.game.playerAngle, getPlayerColor(), 'player');
+            
+            // Bot turn after delay
+            const delay = 200 + Math.random() * 200;
+            setTimeout(botTurn, delay);
+        }
+
+        function getPlayerColor() {
+            switch(state.settings.dialTheme) {
+                case 'golden': return '#ffd700';
+                case 'darkmatter': return '#9d4edd';
+                case 'retro': return 'white';
+                default: return '#00ffff';
+            }
+        }
+
+        function getBotColor() {
+            switch(state.settings.dialTheme) {
+                case 'golden': return '#ffaa00';
+                case 'darkmatter': return '#c77dff';
+                case 'retro': return '#aaa';
+                default: return '#ff00ff';
+            }
+        }
+
+        function placeMarker(angle, color, type) {
+            const marker = document.createElement('div');
+            marker.className = 'marker';
+            marker.style.color = color;
+            marker.style.left = '50%';
+            marker.style.top = '50%';
+            
+            const skin = type === 'player' ? state.settings.markerSkin : 'circle';
+            const innerClass = `marker-${skin}`;
+            marker.innerHTML = `<div class="${innerClass}"></div>`;
+            
+            // Position on circle edge
+            const rad = (angle - 90) * Math.PI / 180;
+            const radius = 180; // px from center
+            const x = Math.cos(rad) * radius;
+            const y = Math.sin(rad) * radius;
+            
+            marker.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+            marker.style.transition = 'transform 0.3s ease-out';
+            
+            dial.appendChild(marker);
+            
+            // Animate in
+            setTimeout(() => {
+                marker.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(1.2)`;
+                setTimeout(() => {
+                    marker.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(1)`;
+                }, 100);
+            }, 10);
+        }
+
+        function botTurn() {
+            state.game.botStopped = true;
+            playSound('bot');
+            
+            // Calculate bot's stop position
+            const [minError, maxError] = getBotErrorRange();
+            let error = minError + Math.random() * (maxError - minError);
+            
+            // Apply personality modifier
+            if (state.settings.botPersonality === 'reckless') {
+                error += (Math.random() - 0.5) * 20;
+            } else if (state.settings.botPersonality === 'adaptive') {
+                const reduction = (state.game.round - 1) * 2;
+                error = Math.max(0, error - reduction);
+            }
+            
+            // Randomly overshoot or undershoot
+            const direction = Math.random() > 0.5 ? 1 : -1;
+            state.game.botAngle = (state.game.targetCenter + error * direction + 360) % 360;
+            
+            placeMarker(state.game.botAngle, getBotColor(), 'bot');
+            
+            // Determine winner
+            setTimeout(calculateResult, 500);
+        }
+
+        function calculateResult() {
+            const playerDist = shortestDistance(state.game.playerAngle, state.game.targetCenter);
+            const botDist = shortestDistance(state.game.botAngle, state.game.targetCenter);
+            
+            let result;
+            if (Math.abs(playerDist - botDist) < 0.5) {
+                result = 'tie';
+            } else if (playerDist < botDist) {
+                result = 'win';
+                state.game.playerScore++;
+            } else {
+                result = 'lose';
+                state.game.botScore++;
+            }
+            
+            updateScoreDisplay();
+            showRoundResult(result, playerDist, botDist);
+            
+            // Check for clutch situation
+            if ((state.game.playerScore === 1 && state.game.botScore === 2) || 
+                (state.game.playerScore === 2 && state.game.botScore === 2)) {
+                if (result === 'win') {
+                    showClutchText();
+                }
+            }
+        }
+
+        function showClutchText() {
+            const clutch = document.createElement('div');
+            clutch.className = 'clutch-text';
+            clutch.textContent = 'COMEBACK!';
+            gameArea.appendChild(clutch);
+            setTimeout(() => clutch.remove(), 1000);
+        }
+
+        function showRoundResult(result, playerDist, botDist) {
+            tapHint.style.display = 'none';
+            
+            let text, className;
+            if (result === 'tie') {
+                text = 'TIE';
+                className = 'result-tie';
+                playSound('tie');
+            } else if (result === 'win') {
+                text = 'YOU WIN';
+                className = 'result-win';
+                playSound('win');
+            } else {
+                text = 'BOT WINS';
+                className = 'result-lose';
+                playSound('lose');
+            }
+            
+            resultOverlay.innerHTML = `
+                <div class="result-text ${className}">${text}</div>
+                <div class="distance-display">You: +${playerDist.toFixed(1)}° | Bot: +${botDist.toFixed(1)}°</div>
+            `;
+            resultOverlay.style.display = 'block';
+            
+            // Check for win condition
+            if (state.game.playerScore >= 3 || state.game.botScore >= 3) {
+                setTimeout(endMatch, 1500);
+            } else if (result === 'tie') {
+                setTimeout(() => {
+                    state.game.round++;
+                    startRound();
+                }, 1500);
+            } else {
+                setTimeout(() => {
+                    state.game.round++;
+                    startRound();
+                }, 1500);
+            }
+        }
+
+        function updateScoreDisplay() {
+            playerScoreEl.textContent = state.game.playerScore;
+            botScoreEl.textContent = state.game.botScore;
+        }
+
+        function updateRoundIndicator() {
+            roundIndicator.textContent = `ROUND ${state.game.round}/5`;
+        }
+
+        function endMatch() {
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            const won = state.game.playerScore >= 3;
+            resultTitle.textContent = won ? 'VICTORY!' : 'DEFEAT';
+            resultTitle.className = `result-title ${won ? 'victory' : 'defeat'}`;
+            finalScore.textContent = `${state.game.playerScore} - ${state.game.botScore}`;
+            
+            // Generate share text
+            const rounds = [];
+            for (let i = 0; i < 5; i++) {
+                if (i < state.game.playerScore + state.game.botScore) {
+                    rounds.push(i < state.game.playerScore ? '🟢' : '🔴');
+                }
+            }
+            shareText.textContent = rounds.join('');
+            
+            if (won) {
+                playSound('win');
+                createParticles();
+                
+                // Godlike effect for impossible 3-0
+                if (state.settings.difficulty === 'impossible' && state.game.botScore === 0) {
+                    resultScreen.classList.add('godlike-effect');
+                    shareText.textContent = '👑 GODLIKE 👑';
+                }
+            } else {
+                playSound('lose');
+                resultScreen.classList.add('shake');
+                setTimeout(() => resultScreen.classList.remove('shake'), 300);
+            }
+        }
+
+        function createParticles() {
+            const colors = ['#ffd700', '#00ffff', '#ff00ff', '#ffffff'];
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.top = '-20px';
+                    particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    particle.style.animationDelay = Math.random() * 0.5 + 's';
+                    resultScreen.appendChild(particle);
+                    setTimeout(() => particle.remove(), 2000);
+                }, i * 50);
+            }
+        }
+
+        // Rematch and Home buttons
+        rematchBtn.addEventListener('click', () => {
+            resultScreen.classList.add('hidden');
+            resultScreen.classList.remove('godlike-effect');
+            gameScreen.classList.remove('hidden');
+            startMatch();
+        });
+
+        homeBtn.addEventListener('click', () => {
+            resultScreen.classList.add('hidden');
+            resultScreen.classList.remove('godlike-effect');
+            gameScreen.classList.add('hidden');
+            homeScreen.classList.remove('hidden');
+        });
+
+        // Input handlers
+        gameArea.addEventListener('touchstart', handleInput, { passive: false });
+        gameArea.addEventListener('mousedown', handleInput);
+        
+        // Prevent double-tap zoom
+        document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+
+        // Initialize
+        loadSettings();
+        updateMarkerIcon();
+    </script>
+</body>
+</html>
